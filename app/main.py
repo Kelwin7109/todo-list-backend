@@ -15,6 +15,7 @@ from app.core.exceptions import (
     AcessoNaoAutorizado,
     EmailJaCadastrado,
     ErroDeDominio,
+    FalhaNoEnvioDeEmail,
     NaoAutenticado,
     RegraDeNegocioViolada,
     RecursoNaoEncontrado,
@@ -34,6 +35,7 @@ STATUS_POR_ERRO: tuple[tuple[type[ErroDeDominio], int], ...] = (
     (EmailJaCadastrado, 409),
     (ValorInvalido, 422),
     (RegraDeNegocioViolada, 422),
+    (FalhaNoEnvioDeEmail, 503),
     (ErroDeDominio, 400),
 )
 

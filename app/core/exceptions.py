@@ -73,3 +73,15 @@ class TokenInvalido(NaoAutenticado):
 
 class AcessoNaoAutorizado(ErroDeDominio):
     mensagem = "Esta tarefa pertence a outro usuário."
+
+
+class TokenDeRedefinicaoInvalido(RegraDeNegocioViolada):
+    """Link inexistente, vencido ou já usado."""
+
+    mensagem = "Link inválido ou expirado. Peça um novo e-mail de redefinição."
+
+
+class FalhaNoEnvioDeEmail(ErroDeDominio):
+    """Falha temporária ao enviar e-mail pelo serviço configurado."""
+
+    mensagem = "Não foi possível enviar o e-mail agora. Tente novamente em alguns minutos."
