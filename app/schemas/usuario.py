@@ -55,3 +55,31 @@ class SessaoOut(EsquemaDeSaida):
     token_type: str = "bearer"
     expira_em: DataHoraUTC
     usuario: UsuarioOut
+
+
+class EsqueciSenhaIn(EsquemaDeEntrada):
+    """Pedido de envio do link de redefinição."""
+
+    email: EmailStr
+
+
+class RedefinirSenhaIn(EsquemaDeEntrada):
+    """Token recebido por e-mail e a nova senha."""
+
+    token: str = Field(min_length=1)
+    nova_senha: str = Field(min_length=6)
+
+    @field_validator("nova_senha")
+    @classmethod
+    def _nova_senha_cabe_no_bcrypt(cls, senha: str) -> str:
+        if len(senha.encode("utf-8")) > LIMITE_BYTES_SENHA:
+            raise ValueError(
+                f"A senha pode ter no máximo {LIMITE_BYTES_SENHA} bytes."
+            )
+        return senha
+
+
+class MensagemOut(EsquemaDeSaida):
+    """Resposta textual das operações de redefinição."""
+
+    mensagem: str

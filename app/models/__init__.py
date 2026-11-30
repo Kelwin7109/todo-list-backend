@@ -8,6 +8,7 @@ A RN-03 está nos métodos concluir e reabrir, o único caminho para mudar o sta
 
 # Estes imports registram as duas tabelas (usuarios e tarefas) na metadata do SQLAlchemy.
 from app.models.tarefa import Tarefa
+from app.models.token_redefinicao import TokenRedefinicao
 from app.models.usuario import Usuario
 
-__all__ = ["Tarefa", "Usuario"]
+__all__ = ["Tarefa", "TokenRedefinicao", "Usuario"]

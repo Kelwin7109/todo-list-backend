@@ -48,6 +48,14 @@ Authorization: Bearer <accessToken>
 
 No `/docs`, use **Authorize** e informe o token. O token expira conforme `JWT_EXPIRA_MINUTOS` (120 minutos por padrão); a API não oferece renovação automática.
 
+## Recuperação de senha
+
+O fluxo usa `POST /usuarios/esqueci-senha` para solicitar um link e `POST /usuarios/redefinir-senha` para trocar a senha. O token do link é aleatório, fica armazenado no banco apenas como hash, expira conforme `REDEFINICAO_EXPIRA_MINUTOS` (30 minutos por padrão) e só pode ser usado uma vez. A resposta à solicitação é igual para e-mails cadastrados e não cadastrados.
+
+As configurações ficam no `.env`, usando `.env.example` como modelo. `FRONTEND_URL` define o endereço-base incluído no link. Sem `RESEND_API_KEY`, a API imprime o e-mail e o link no terminal para desenvolvimento local. Para enviar pelo Resend, configure a chave somente no `.env` do backend e reinicie a API. Não coloque a chave no front-end nem no Git. Com o remetente de testes `onboarding@resend.dev`, o Resend só entrega para o endereço da própria conta Resend; para outros destinatários, é necessário verificar um domínio e configurar um remetente desse domínio.
+
+O corpo de `POST /usuarios/esqueci-senha` é `{"email":"pessoa@exemplo.com"}`. Para redefinir, envie `{"token":"...","novaSenha":"senha-nova"}` para `POST /usuarios/redefinir-senha`.
+
 ## Endpoints
 
 Rotas de usuário:
@@ -57,6 +65,9 @@ Rotas de usuário:
 | POST | `/usuarios` | Cadastrar usuário | Não |
 | POST | `/usuarios/login` | Entrar e receber token | Não |
 | GET | `/usuarios/me` | Consultar usuário logado | Sim |
+
+| POST | `/usuarios/esqueci-senha` | Solicitar link de redefinição | Não |
+| POST | `/usuarios/redefinir-senha` | Definir nova senha com token | Não |
 
 Rotas de tarefas:
 
@@ -146,6 +157,7 @@ Exemplo resumido:
 | Criar conta | `POST /usuarios` |
 | Entrar e guardar token | `POST /usuarios/login` |
 | Carregar perfil | `GET /usuarios/me` |
+| Recuperar senha | `POST /usuarios/esqueci-senha` e `POST /usuarios/redefinir-senha` |
 | Criar tarefa | `POST /tasks` |
 | Listar, buscar, filtrar, ordenar e paginar | `GET /tasks` |
 | Consultar Painel | `GET /tasks/resumo` |
@@ -157,7 +169,7 @@ O script `cliente.py` demonstra o login e a consulta autenticada do Analytics. E
 
 ## Limitações conhecidas
 
-- Não há renovação de token, logout remoto nem recuperação de senha.
+- Não há renovação de token nem logout remoto.
 - A API não inclui uma interface web; o front-end React é integrado separadamente.
 - SQLite é indicado para desenvolvimento local; a configuração PostgreSQL do Render é oferecida para publicação.
 - O percentual no prazo considera apenas tarefas concluídas que possuem prazo.

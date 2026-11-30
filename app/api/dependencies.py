@@ -13,12 +13,17 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import obter_configuracao
+from app.core.email import EnviadorDeEmail, EnviadorNoConsole, EnviadorResend
 from app.core.exceptions import NaoAutenticado
 from app.core.security import HashBcrypt, HashDeSenha, TokenJWT
 from app.db.database import obter_sessao
 from app.models.usuario import Usuario
-from app.repositories import TarefaRepositorio, UsuarioRepositorio
-from app.services import AnalyticsServico, TarefaServico, UsuarioServico
+from app.repositories import (
+    TarefaRepositorio,
+    TokenRedefinicaoRepositorio,
+    UsuarioRepositorio,
+)
+from app.services import AnalyticsServico, SenhaServico, TarefaServico, UsuarioServico
 
 # Deixa a ausencia de token seguir pelo tratador de erros de dominio da API.
 _esquema_bearer = HTTPBearer(
@@ -58,6 +63,31 @@ def obter_analytics_servico(
 ) -> AnalyticsServico:
     """Serviço de analytics, usando o repositório de tarefas da sessão."""
     return AnalyticsServico(TarefaRepositorio(sessao))
+
+
+def obter_enviador_de_email() -> EnviadorDeEmail:
+    """Usa o Resend se houver chave; sem ela, imprime o e-mail no terminal."""
+    config = obter_configuracao()
+    if config.resend_api_key:
+        return EnviadorResend(config.resend_api_key, config.email_remetente)
+    return EnviadorNoConsole()
+
+
+def obter_senha_servico(
+    sessao: Session = Depends(obter_sessao),
+    hasher: HashDeSenha = Depends(obter_hasher),
+    enviador: EnviadorDeEmail = Depends(obter_enviador_de_email),
+) -> SenhaServico:
+    """Monta o fluxo de redefinição com uma sessão compartilhada."""
+    config = obter_configuracao()
+    return SenhaServico(
+        UsuarioRepositorio(sessao),
+        TokenRedefinicaoRepositorio(sessao),
+        hasher,
+        enviador,
+        config.frontend_url,
+        config.redefinicao_expira_minutos,
+    )
 
 
 def obter_usuario_atual(

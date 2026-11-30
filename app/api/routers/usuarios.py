@@ -8,9 +8,21 @@ por `main.py`.
 
 from typing import Annotated
 from fastapi import APIRouter, Depends, status
-from app.api.dependencies import UsuarioAtual, obter_usuario_servico
-from app.schemas.usuario import SessaoOut, UsuarioCreate, UsuarioLogin, UsuarioOut
-from app.services import UsuarioServico
+from app.api.dependencies import (
+    UsuarioAtual,
+    obter_senha_servico,
+    obter_usuario_servico,
+)
+from app.schemas.usuario import (
+    EsqueciSenhaIn,
+    MensagemOut,
+    RedefinirSenhaIn,
+    SessaoOut,
+    UsuarioCreate,
+    UsuarioLogin,
+    UsuarioOut,
+)
+from app.services import SenhaServico, UsuarioServico
 
 # Todas as rotas deste arquivo começam com /usuarios; a tag as agrupa no /docs.
 router = APIRouter(prefix="/usuarios", tags=["Usuários"])
@@ -64,3 +76,38 @@ def quem_sou_eu(
 ) -> UsuarioOut:
     """Devolve os dados de quem é dono do token."""
     return usuario
+
+
+@router.post(
+    "/esqueci-senha",
+    response_model=MensagemOut,
+    summary="Pedir o link para redefinir a senha",
+    responses={503: {"description": "O serviço de e-mail não respondeu"}},
+)
+def esqueci_senha(
+    dados: EsqueciSenhaIn,
+    servico: Annotated[SenhaServico, Depends(obter_senha_servico)],
+) -> MensagemOut:
+    """Solicita um link sem revelar se o e-mail existe na base."""
+    servico.solicitar_redefinicao(dados.email)
+    return MensagemOut(
+        mensagem=(
+            "Se o e-mail estiver cadastrado, você vai receber um link para "
+            "criar uma nova senha."
+        )
+    )
+
+
+@router.post(
+    "/redefinir-senha",
+    response_model=MensagemOut,
+    summary="Criar uma nova senha com o link recebido",
+    responses={422: {"description": "Link inválido, vencido ou já usado"}},
+)
+def redefinir_senha(
+    dados: RedefinirSenhaIn,
+    servico: Annotated[SenhaServico, Depends(obter_senha_servico)],
+) -> MensagemOut:
+    """Troca a senha e invalida o link usado."""
+    servico.redefinir(dados.token, dados.nova_senha)
+    return MensagemOut(mensagem="Senha alterada. Entre com a nova senha.")
